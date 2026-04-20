@@ -1,0 +1,17 @@
+{
+  "name": "Messi React Hub",
+  "short_name": "MRH",
+  "description": "A modern React landing page starter with theme toggle, animations, and a real contact form.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
