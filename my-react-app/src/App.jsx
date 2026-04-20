@@ -16,7 +16,7 @@ function App() {
   const [activeSection, setActiveSection] = useState('home')
   const [scrollProgress, setScrollProgress] = useState(0)
   const [isDark, setIsDark] = useState(false)
-  const [formData, setFormData] = useState({ name: '', email: '', message: '' })
+  const [formData, setFormData] = useState({ name: '', email: '', message: '', website: '' })
   const [formError, setFormError] = useState('')
   const [formSuccess, setFormSuccess] = useState('')
   const [formStatus, setFormStatus] = useState('idle') // idle | submitting | success | error
@@ -95,6 +95,12 @@ function App() {
     return () => revealObserver.disconnect()
   }, [])
 
+  useEffect(() => {
+    if (!formSuccess) return
+    const timeout = setTimeout(() => setFormSuccess(''), 3500)
+    return () => clearTimeout(timeout)
+  }, [formSuccess])
+
   const handleInputChange = (event) => {
     const { id, value } = event.target
     setFormError('')
@@ -106,6 +112,14 @@ function App() {
   const handleSubmit = async (event) => {
     event.preventDefault()
     trackEvent('Form_Submit_Attempt')
+
+    // Honeypot: bots often fill hidden fields.
+    if (formData.website.trim()) {
+      setFormStatus('success')
+      setFormData({ name: '', email: '', message: '', website: '' })
+      trackEvent('Form_Submit_Bot_Blocked')
+      return
+    }
 
     const validation = validateContactForm(formData)
     if (!validation.ok) {
@@ -159,7 +173,7 @@ function App() {
       setFormSuccess('Thanks! Your message has been sent.')
       setFormStatus('success')
       trackEvent('Form_Submit_Success')
-      setFormData({ name: '', email: '', message: '' })
+      setFormData({ name: '', email: '', message: '', website: '' })
     } catch {
       setFormError('Network error. Check your connection and try again.')
       setFormStatus('error')
@@ -263,6 +277,24 @@ function App() {
           <p>
             Send a message about your favorite Messi moment, match, goal, or performance.
           </p>
+          <div className="social-links">
+            <a
+              href="https://www.instagram.com/leomessi/"
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => trackEvent('Social_Click', { platform: 'instagram' })}
+            >
+              Instagram
+            </a>
+            <a
+              href="https://wa.me/?text=Hi%20Reyman%2C%20I%20love%20your%20Messi%20website!"
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => trackEvent('Social_Click', { platform: 'whatsapp' })}
+            >
+              WhatsApp
+            </a>
+          </div>
           <form className="contact-form" onSubmit={handleSubmit} noValidate>
             <label htmlFor="name">Name</label>
             <input
@@ -292,6 +324,18 @@ function App() {
               onChange={handleInputChange}
             ></textarea>
 
+            <div className="honeypot-field" aria-hidden="true">
+              <label htmlFor="website">Website</label>
+              <input
+                id="website"
+                type="text"
+                tabIndex="-1"
+                autoComplete="off"
+                value={formData.website}
+                onChange={handleInputChange}
+              />
+            </div>
+
             <div className="form-feedback-wrap" aria-live="polite" aria-atomic="true">
               {formError ? <p className="form-feedback error">{formError}</p> : null}
               {formSuccess ? <p className="form-feedback success">{formSuccess}</p> : null}
@@ -307,6 +351,12 @@ function App() {
       <footer>
         <p>Unofficial fan page • Built with React • Developed by Reyman.</p>
       </footer>
+
+      {formStatus === 'success' && formSuccess ? (
+        <div className="success-toast" role="status" aria-live="polite">
+          {formSuccess}
+        </div>
+      ) : null}
     </div>
   )
 }
